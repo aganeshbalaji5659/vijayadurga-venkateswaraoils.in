@@ -159,6 +159,9 @@ document.getElementById("productForm").onsubmit = async e => {
     name: document.getElementById("productName").value,
     category: document.getElementById("category").value,
     description: document.getElementById("description").value,
+    key_features: document.getElementById("keyFeatures").value.trim(),
+    quality_info: document.getElementById("qualityInfo").value.trim(),
+    health_benefits: document.getElementById("healthBenefits").value.trim(),
     original_price: originalPrice,
     discount_percent: discountPercent,
     price,
@@ -198,6 +201,9 @@ async function editProduct(id) {
   document.getElementById("productName").value = product.name || "";
   document.getElementById("category").value = product.category || "";
   document.getElementById("description").value = product.description || "";
+  document.getElementById("keyFeatures").value = product.key_features || "";
+  document.getElementById("qualityInfo").value = product.quality_info || "";
+  document.getElementById("healthBenefits").value = product.health_benefits || "";
   document.getElementById("originalPrice").value = product.original_price ?? product.price ?? "";
   document.getElementById("discountPercent").value = product.discount_percent ?? 0;
   updateFinalPricePreview();

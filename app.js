@@ -13,6 +13,7 @@ let products = [
   { id: "tomato-pickle-500", name: "Tomato Pickle", size: "500 g", image_url: "assets/NITYAM-TOMATO-PICKLE-500GMS.png", category: "Pickles" }
 ];
 let cart = [];
+let lastProductDetailsTrigger = null;
 const db = window.db;
 const BUSINESS = window.BUSINESS;
 
@@ -26,20 +27,46 @@ function showStoreNotice(message) {
   if (notice) notice.textContent = message;
 }
 
-function getProductHighlights(product) {
-  const category = String(product.category || "").toLowerCase();
-  const use = category.includes("pooja")
-    ? "For pooja and daily rituals"
-    : category.includes("pickle")
-      ? "Serve alongside everyday meals"
-      : category.includes("oil")
-        ? "For everyday cooking"
-        : "";
+function getProductPriceMarkup(product) {
+  const hasPrice = Number.isFinite(Number(product.price)) &&
+    product.price !== null && product.price !== "";
+  const hasDiscount = hasPrice &&
+    Number(product.original_price) > Number(product.price) &&
+    Number(product.discount_percent) > 0;
 
-  return [
-    use,
-    product.size ? `Pack size: ${product.size}` : ""
-  ].filter(Boolean);
+  if (hasDiscount) {
+    return `<div class="product-pricing">
+      <span class="original-price">MRP <s>₹${Number(product.original_price).toFixed(2)}</s></span>
+      <strong class="product-price">₹${Number(product.price).toFixed(2)}</strong>
+      <span class="discount-badge">${Number(product.discount_percent)}% OFF</span>
+    </div>`;
+  }
+  return hasPrice
+    ? `<div class="product-price">₹${Number(product.price).toFixed(2)}</div>`
+    : '<div class="product-price price-on-request">Price on request</div>';
+}
+
+function renderProductList(title, value) {
+  const items = String(value || "")
+    .split(/\r?\n/)
+    .map(item => item.trim())
+    .filter(Boolean);
+  if (!items.length) return "";
+
+  return `<section class="product-information">
+    <h3>${escapeText(title)}</h3>
+    <ul>${items.map(item => `<li>${escapeText(item)}</li>`).join("")}</ul>
+  </section>`;
+}
+
+function renderProductText(title, value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+
+  return `<section class="product-information">
+    <h3>${escapeText(title)}</h3>
+    <p>${escapeText(text).replace(/\r?\n/g, "<br>")}</p>
+  </section>`;
 }
 
 function getBuyNowUrl(product) {
@@ -50,6 +77,51 @@ function getBuyNowUrl(product) {
     : name;
   const message = `Hello, I'd like to order ${productName}. Please confirm today's price and availability.`;
   return `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(message)}`;
+}
+
+function showProductDetails(id, trigger) {
+  const product = products.find(item => String(item.id) === String(id));
+  if (!product) return;
+
+  lastProductDetailsTrigger = trigger;
+  const detailSections = [
+    renderProductList("Key features", product.key_features),
+    renderProductText("Quality information", product.quality_info),
+    renderProductList("Health information", product.health_benefits)
+  ].filter(Boolean).join("");
+  const content = document.getElementById("productDetailsContent");
+  content.innerHTML = `
+    <h2 id="productDetailsHeading">${escapeText(product.name)}</h2>
+    <div class="product-detail-summary">
+      <img src="${escapeText(product.image_url || "assets/IMG-20250704-WA0018.jpg")}"
+           alt="${escapeText(product.name)}">
+      <div>
+        <p class="product-category">${escapeText(product.category || "Nityam")}</p>
+        ${product.size ? `<p class="product-size">Pack size: ${escapeText(product.size)}</p>` : ""}
+        ${getProductPriceMarkup(product)}
+        <a class="gold-button buy-now-button"
+           href="${escapeText(getBuyNowUrl(product))}"
+           target="_blank" rel="noopener noreferrer">BUY NOW ON WHATSAPP</a>
+      </div>
+    </div>
+    ${product.description ? `<p class="product-detail-description">${escapeText(product.description)}</p>` : ""}
+    ${detailSections || '<p class="product-detail-empty">Product details are being updated. Please contact us for more information.</p>'}
+  `;
+
+  const modal = document.getElementById("productDetailsModal");
+  modal.style.display = "block";
+  modal.setAttribute("aria-hidden", "false");
+  document.getElementById("closeProductDetails").focus();
+}
+
+function hideProductDetails() {
+  const modal = document.getElementById("productDetailsModal");
+  modal.style.display = "none";
+  modal.setAttribute("aria-hidden", "true");
+  if (lastProductDetailsTrigger && lastProductDetailsTrigger.isConnected) {
+    lastProductDetailsTrigger.focus();
+  }
+  lastProductDetailsTrigger = null;
 }
 
 async function loadProducts() {
@@ -87,37 +159,32 @@ function renderProducts() {
   }
 
   grid.onclick = event => {
+    const detailsButton = event.target.closest("[data-show-product]");
+    if (detailsButton) {
+      showProductDetails(detailsButton.dataset.showProduct, detailsButton);
+      return;
+    }
     const button = event.target.closest("[data-add-item]");
     if (button) addItem(button.dataset.addItem);
   };
   grid.innerHTML = products.map(p => {
-    const hasPrice = Number.isFinite(Number(p.price)) && p.price !== null && p.price !== "";
-    const hasDiscount = hasPrice &&
-      Number(p.original_price) > Number(p.price) &&
-      Number(p.discount_percent) > 0;
-    const price = hasDiscount
-      ? `<div class="product-pricing">
-          <span class="original-price">MRP <s>₹${Number(p.original_price).toFixed(2)}</s></span>
-          <strong class="product-price">₹${Number(p.price).toFixed(2)}</strong>
-          <span class="discount-badge">${Number(p.discount_percent)}% OFF</span>
-        </div>`
-      : hasPrice
-        ? `<div class="product-price">₹${Number(p.price).toFixed(2)}</div>`
-        : '<div class="product-price price-on-request">Price on request</div>';
     return `
       <article class="product-card">
         <div class="product-image">
-          <img src="${escapeText(p.image_url || "assets/IMG-20250704-WA0018.jpg")}"
-               alt="${escapeText(p.name)}" loading="lazy">
+          <button type="button" class="product-image-trigger"
+                  data-show-product="${escapeText(p.id)}"
+                  aria-label="View product details for ${escapeText(p.name)}">
+            <img src="${escapeText(p.image_url || "assets/IMG-20250704-WA0018.jpg")}"
+                 alt="${escapeText(p.name)}" loading="lazy">
+          </button>
         </div>
         <div class="product-details">
           <p class="product-category">${escapeText(p.category || p.size || "Nityam")}</p>
           <h3>${escapeText(p.name)}</h3>
           ${p.description ? `<p class="product-description">${escapeText(p.description)}</p>` : ""}
-          <ul class="product-features" aria-label="Product highlights">
-            ${getProductHighlights(p).map(feature => `<li>${escapeText(feature)}</li>`).join("")}
-          </ul>
-          ${price}
+          <button type="button" class="product-details-link"
+                  data-show-product="${escapeText(p.id)}">VIEW FEATURES &amp; QUALITY</button>
+          ${getProductPriceMarkup(p)}
           <div class="product-actions">
             <button type="button" data-add-item="${escapeText(p.id)}">ADD TO CART +</button>
             <a class="gold-button buy-now-button"
@@ -277,6 +344,21 @@ document.querySelectorAll('input[name="paymentMethod"]').forEach(input => {
   input.addEventListener("change", event => {
     document.getElementById("upiPayment").hidden = event.target.value !== "upi";
   });
+});
+
+const productDetailsModal = document.getElementById("productDetailsModal");
+productDetailsModal.addEventListener("click", event => {
+  if (
+    event.target === productDetailsModal ||
+    event.target.closest("[data-close-product-details]")
+  ) {
+    hideProductDetails();
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && productDetailsModal.getAttribute("aria-hidden") === "false") {
+    hideProductDetails();
+  }
 });
 
 document.getElementById("year").textContent = new Date().getFullYear();

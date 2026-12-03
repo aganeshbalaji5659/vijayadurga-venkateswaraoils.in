@@ -28,6 +28,15 @@ alter table public.products
 alter table public.products
   add column if not exists category text not null default 'Nityam';
 
+alter table public.products
+  add column if not exists key_features text not null default '';
+
+alter table public.products
+  add column if not exists quality_info text not null default '';
+
+alter table public.products
+  add column if not exists health_benefits text not null default '';
+
 alter table public.orders
   add column if not exists payment_method text not null default 'upi';
 

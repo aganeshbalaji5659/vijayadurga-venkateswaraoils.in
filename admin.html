@@ -34,6 +34,16 @@
           <input id="productName" placeholder="Product name" required>
           <input id="category" placeholder="Category (e.g. Pickles)">
           <textarea id="description" placeholder="Product description"></textarea>
+          <label for="keyFeatures">Key features (one per line)</label>
+          <textarea id="keyFeatures" maxlength="2000"
+                    placeholder="Enter verified product features, one per line"></textarea>
+          <label for="qualityInfo">Quality information</label>
+          <textarea id="qualityInfo" maxlength="2000"
+                    placeholder="Enter quality details supported by product information"></textarea>
+          <label for="healthBenefits">Health benefits or nutrition information</label>
+          <textarea id="healthBenefits" maxlength="2000"
+                    placeholder="Enter only verified label or source information"></textarea>
+          <p class="small">Do not add unverified health claims or claims that a product treats or prevents disease.</p>
           <label for="originalPrice">Original price / MRP (₹)</label>
           <input id="originalPrice" type="number" min="0.01" step="0.01"
                  placeholder="Leave blank if price is unconfirmed">

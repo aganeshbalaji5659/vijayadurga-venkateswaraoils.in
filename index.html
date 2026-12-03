@@ -4,12 +4,44 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Shop Nityam oils and pickles from Vijayadurga Venkateswara Oils in Tanuku. Order directly on WhatsApp.">
-  <title>Vijayadurga Venkateswara Oils | Official Store</title>
+  <meta name="description" content="Nityam Oils Tanuku: shop cooking oils, pooja oils and pickles from Vijayadurga Venkateswara Oils near Bus Stand Road, Pydiparru. Call 9014368128.">
+  <meta property="og:title" content="Nityam Oils Tanuku | Vijayadurga Venkateswara Oils">
+  <meta property="og:description" content="Explore cooking oils, pooja oils and pickles from your local Tanuku store.">
+  <meta property="og:image" content="https://vijayadurgavenkateswaraoils.in/assets/nityam-shop-front.jpg">
+  <meta property="og:url" content="https://vijayadurgavenkateswaraoils.in/">
+  <meta property="og:type" content="website">
+  <title>Nityam Oils Tanuku | Vijayadurga Venkateswara Oils</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
   <link rel="apple-touch-icon" href="/assets/favicon-512.png?v=2">
   <link rel="canonical" href="https://vijayadurgavenkateswaraoils.in/">
   <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    "name": "Nityam Oils Tanuku",
+    "alternateName": "Vijayadurga Venkateswara Oils",
+    "url": "https://vijayadurgavenkateswaraoils.in/",
+    "telephone": "+919014368128",
+    "description": "Local Tanuku store for cooking oils, pooja oils and pickles.",
+    "image": [
+      "https://vijayadurgavenkateswaraoils.in/assets/nityam-shop-front.jpg",
+      "https://vijayadurgavenkateswaraoils.in/assets/nityam-shop-interior.jpg",
+      "https://vijayadurgavenkateswaraoils.in/assets/logo-1.png"
+    ],
+    "logo": "https://vijayadurgavenkateswaraoils.in/assets/logo-1.png",
+    "hasMap": "https://share.google/Q2ScBeGHEKBABqLww",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Near Bus Stand Road, Pydiparru",
+      "addressLocality": "Tanuku",
+      "addressRegion": "Andhra Pradesh",
+      "postalCode": "534211",
+      "addressCountry": "IN"
+    },
+    "areaServed": "Tanuku"
+  }
+  </script>
 </head>
 <body>
 
@@ -133,6 +165,8 @@
       <p>Near Bus Stand Road,<br>
       Pydiparru, Tanuku - 534211,<br>
       Andhra Pradesh, India</p>
+      <a href="https://share.google/Q2ScBeGHEKBABqLww"
+         target="_blank" rel="noopener noreferrer">Find us on Google Maps →</a>
     </div>
     <div class="location-card">
       <h3>🏢 Manufacturing & Head Office</h3>
@@ -143,7 +177,7 @@
     </div>
     <div class="location-card">
       <h3>☎ Contact & Online Orders</h3>
-      <p>9014368128</p>
+      <p><a href="tel:+919014368128">9014368128</a></p>
       <a class="gold-button" href="https://wa.me/919014368128">
         ORDER ON WHATSAPP
       </a>
@@ -212,6 +246,15 @@
       </button>
     </form>
   </div>
+</div>
+
+<div id="productDetailsModal" class="modal" aria-hidden="true">
+  <section class="cart-panel product-details-panel" role="dialog" aria-modal="true"
+           aria-labelledby="productDetailsHeading">
+    <button id="closeProductDetails" class="close" type="button"
+            aria-label="Close product details" data-close-product-details>✕</button>
+    <div id="productDetailsContent"></div>
+  </section>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

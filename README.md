@@ -9,7 +9,10 @@ The storefront connects to the configured Supabase project using its public
 publishable key. The catalog is seeded with the supplied products; unconfirmed
 prices appear as “Price on request.” In the admin dashboard, enter an original
 MRP and optional percentage discount; the final selling price is calculated
-automatically and shown with the discount on the storefront. Checkout offers
+automatically and shown with the discount on the storefront. Product key
+features, quality information, and health/nutrition information can be edited
+in the admin form and opened from each product card. Enter health claims only
+when verified by the product label or another reliable source. Checkout offers
 UPI or cash on delivery, records the chosen method through the order RPC, and
 continues to WhatsApp. The UPI QR is shown only when UPI is selected.
 If Supabase is unavailable, the product gallery and WhatsApp ordering fallback
@@ -34,6 +37,10 @@ To configure another Supabase project:
    To change an existing product image, select **Edit** beside that product,
    choose a replacement image, and save. Leave the image field blank to keep
    the existing image.
+5. For an existing project, run `supabase-product-details-migration.sql` in
+   the Supabase SQL Editor to enable admin-managed key features, quality
+   information, and health/nutrition information. Health claims should only be
+   entered when supported by the product label or another reliable source.
 
 The supplied payment QR, brand logo, oil photographs and pickle product images
 are loaded from `assets/`.
