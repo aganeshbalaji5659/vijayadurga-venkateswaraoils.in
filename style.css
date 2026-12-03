@@ -322,6 +322,17 @@ nav button {
   margin-top: 5px;
 }
 
+.product-features {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  color: #526357;
+  font-size: 12px;
+}
+
+.product-features li + li {
+  margin-top: 3px;
+}
+
 .product-price {
   color: var(--green);
   font-size: 22px;
@@ -368,6 +379,17 @@ nav button {
   border: none;
   border-radius: 5px;
   cursor: pointer;
+}
+
+.product-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.buy-now-button {
+  width: 100%;
+  text-align: center;
 }
 
 .product-details button:hover,

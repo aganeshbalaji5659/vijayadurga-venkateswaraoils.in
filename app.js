@@ -26,6 +26,32 @@ function showStoreNotice(message) {
   if (notice) notice.textContent = message;
 }
 
+function getProductHighlights(product) {
+  const category = String(product.category || "").toLowerCase();
+  const use = category.includes("pooja")
+    ? "For pooja and daily rituals"
+    : category.includes("pickle")
+      ? "Serve alongside everyday meals"
+      : category.includes("oil")
+        ? "For everyday cooking"
+        : "";
+
+  return [
+    use,
+    product.size ? `Pack size: ${product.size}` : ""
+  ].filter(Boolean);
+}
+
+function getBuyNowUrl(product) {
+  const name = String(product.name || "").trim();
+  const size = String(product.size || "").trim();
+  const productName = size && !name.toLowerCase().includes(size.toLowerCase())
+    ? `${name} (${size})`
+    : name;
+  const message = `Hello, I'd like to order ${productName}. Please confirm today's price and availability.`;
+  return `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(message)}`;
+}
+
 async function loadProducts() {
   if (!window.SUPABASE_CONFIGURED) {
     showStoreNotice("Live prices and stock are not connected yet. Add products to your cart and ask us for today's price on WhatsApp.");
@@ -87,10 +113,18 @@ function renderProducts() {
         <div class="product-details">
           <p class="product-category">${escapeText(p.category || p.size || "Nityam")}</p>
           <h3>${escapeText(p.name)}</h3>
-          ${p.size ? `<p class="product-size">${escapeText(p.size)}</p>` : ""}
           ${p.description ? `<p class="product-description">${escapeText(p.description)}</p>` : ""}
+          <ul class="product-features" aria-label="Product highlights">
+            ${getProductHighlights(p).map(feature => `<li>${escapeText(feature)}</li>`).join("")}
+          </ul>
           ${price}
-          <button type="button" data-add-item="${escapeText(p.id)}">ADD TO CART +</button>
+          <div class="product-actions">
+            <button type="button" data-add-item="${escapeText(p.id)}">ADD TO CART +</button>
+            <a class="gold-button buy-now-button"
+               href="${escapeText(getBuyNowUrl(p))}"
+               target="_blank" rel="noopener noreferrer"
+               aria-label="Buy ${escapeText(p.name)} now on WhatsApp">BUY NOW</a>
+          </div>
         </div>
       </article>
     `;
