@@ -1,0 +1,63 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard | Vijayadurga Oils</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="section">
+    <div class="qr-box" style="max-width:600px">
+      <h2>Vijayadurga Oils Admin</h2>
+
+      <form id="loginForm">
+        <input id="username" type="text" placeholder="Username"
+               autocomplete="username" required>
+        <input id="password" type="password" placeholder="Password"
+               autocomplete="current-password" required>
+        <button class="gold-button">SECURE LOGIN</button>
+      </form>
+
+      <p id="status"></p>
+
+      <div id="dashboard" hidden>
+        <h2>Admin Dashboard</h2>
+        <p>Welcome, Matta Hemasrinivas</p>
+
+        <h3 id="productFormHeading">Add New Product</h3>
+        <form id="productForm">
+          <input id="productName" placeholder="Product name" required>
+          <input id="category" placeholder="Category (e.g. Pickles)">
+          <textarea id="description" placeholder="Product description"></textarea>
+          <label for="originalPrice">Original price / MRP (₹)</label>
+          <input id="originalPrice" type="number" min="0.01" step="0.01"
+                 placeholder="Leave blank if price is unconfirmed">
+          <label for="discountPercent">Discount (%)</label>
+          <input id="discountPercent" type="number" min="0" max="100" step="0.01" value="0">
+          <p class="price-preview">Final selling price: <output id="finalPricePreview" aria-live="polite">Price on request</output></p>
+          <input id="size" placeholder="Bottle size">
+          <label for="image">Product image (PNG, JPG or WebP; up to 5 MB). Choose a new image to replace the current one.</label>
+          <input id="image" type="file" accept="image/png,image/jpeg,image/webp">
+          <p id="imageHelp">An image is required when adding a product.</p>
+          <button id="productSubmit" class="gold-button" type="submit">ADD PRODUCT</button>
+          <button id="cancelEdit" class="gold-button" type="button" hidden>Cancel edit</button>
+        </form>
+
+        <h3>Manage Products</h3>
+        <div id="adminProducts"></div>
+
+        <h3>Customer Orders</h3>
+        <div id="adminOrders"></div>
+
+        <button class="gold-button" onclick="logout()">LOG OUT</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
