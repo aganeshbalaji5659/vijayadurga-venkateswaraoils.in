@@ -1,0 +1,39 @@
+# Vijayadurga Venkateswara Oils
+
+Static storefront for the Tanuku shop. Open `index.html` in a browser to preview
+the product collection and send an order through WhatsApp.
+
+## Supabase
+
+The storefront connects to the configured Supabase project using its public
+publishable key. The catalog is seeded with the supplied products; unconfirmed
+prices appear as “Price on request.” In the admin dashboard, enter an original
+MRP and optional percentage discount; the final selling price is calculated
+automatically and shown with the discount on the storefront. Checkout offers
+UPI or cash on delivery, records the chosen method through the order RPC, and
+continues to WhatsApp. The UPI QR is shown only when UPI is selected.
+If Supabase is unavailable, the product gallery and WhatsApp ordering fallback
+remain available.
+
+To configure another Supabase project:
+
+1. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `config.js` to the new
+   project's URL and public publishable/anon key. Never put a `service_role`
+   or secret key in browser code.
+2. Run `supabase-setup.sql` in that project's Supabase SQL Editor. It enables
+   the catalog schema, seeds the supplied products, creates the validated
+   `place_customer_order` RPC, and configures the `product-images` storage
+   bucket for admin uploads.
+3. Create an authenticated administrator with a strong password. Set
+   `adminLoginEmail` in `config.js` to that account's confirmed email and add
+   its user UUID and display name to `public.admin_users` before using
+   `admin.html`. The admin login accepts the configured username and
+   authenticates through Supabase Auth.
+4. Product images uploaded in the admin dashboard are stored under the
+   `admin/` path in Supabase Storage; the bucket must be configured by step 2.
+   To change an existing product image, select **Edit** beside that product,
+   choose a replacement image, and save. Leave the image field blank to keep
+   the existing image.
+
+The supplied payment QR, brand logo, oil photographs and pickle product images
+are loaded from `assets/`.
