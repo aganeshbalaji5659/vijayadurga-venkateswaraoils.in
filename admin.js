@@ -2,6 +2,8 @@
 const status = document.getElementById("status");
 const db = window.db;
 let editingProductId = null;
+let knownOrderIds = new Set();
+let ordersLoaded = false;
 
 async function checkAdmin() {
   if (!window.SUPABASE_CONFIGURED) {
@@ -84,23 +86,82 @@ async function refreshDashboard() {
       </div>
     `).join("");
 
+  await refreshOrders();
+}
+
+async function refreshOrders() {
   const { data: orders, error: oError } = await db
     .from("orders")
     .select("*")
     .order("created_at", { ascending: false });
 
-  if (oError) return alert(oError.message);
+  if (oError) {
+    document.getElementById("orderAlert").textContent = `Could not refresh orders: ${oError.message}`;
+    console.error("Could not load customer orders:", oError);
+    return;
+  }
 
-  document.getElementById("adminOrders").innerHTML =
-    orders.map(o => `
-      <div style="padding:12px;border-bottom:1px solid #ddd">
-        <b>${safe(o.order_number)}</b>
-        <p>${safe(o.customer_name)} | ${safe(o.customer_phone)}</p>
-        <p>₹${Number(o.total).toFixed(2)} | ${safe(o.payment_method || "upi")} | ${safe(o.payment_status)}</p>
-        <button onclick="changePayment('${o.id}')">Update Payment Status</button>
-        <button onclick="printAdminReceipt('${o.id}')">Receipt</button>
-      </div>
-    `).join("");
+  const currentIds = new Set(orders.map(order => order.id));
+  const newOrders = ordersLoaded
+    ? orders.filter(order => !knownOrderIds.has(order.id))
+    : [];
+
+  let items = [];
+  if (orders.length) {
+    const { data, error: itemsError } = await db
+      .from("order_items")
+      .select("*")
+      .in("order_id", orders.map(order => order.id));
+
+    if (itemsError) {
+      document.getElementById("orderAlert").textContent = `Could not load order items: ${itemsError.message}`;
+      console.error("Could not load customer order items:", itemsError);
+      return;
+    }
+    items = data || [];
+  }
+
+  knownOrderIds = currentIds;
+  ordersLoaded = true;
+  const itemsByOrder = new Map();
+  items.forEach(item => {
+    if (!itemsByOrder.has(item.order_id)) itemsByOrder.set(item.order_id, []);
+    itemsByOrder.get(item.order_id).push(item);
+  });
+
+  document.getElementById("adminOrders").innerHTML = orders.length
+    ? orders.map(order => {
+      const orderItems = itemsByOrder.get(order.id) || [];
+      const receiptMessage = getReceiptMessage(order, orderItems);
+      return `
+        <article class="admin-order">
+          <h4>${safe(order.order_number)}</h4>
+          <p><strong>Customer:</strong> ${safe(order.customer_name)} · ${safe(order.customer_phone)}</p>
+          <p><strong>Delivery address:</strong> ${safe(order.delivery_address)}</p>
+          <ul>${orderItems.map(item =>
+            `<li>${safe(item.product_name)} × ${Number(item.quantity)} — ${Number(item.unit_price) === 0 ? "Price to be confirmed" : `₹${(Number(item.unit_price) * Number(item.quantity)).toFixed(2)}`}</li>`
+          ).join("")}</ul>
+          <p><strong>Total:</strong> ${safe(formatOrderTotal(order, orderItems))} · <strong>Payment:</strong> ${safe(paymentMethodLabel(order.payment_method))} · <strong>Status:</strong> ${safe(paymentStatusLabel(order))}</p>
+          <p>Confirm delivery details with the customer within 1 day.</p>
+          <button type="button" onclick="changePayment('${safe(order.id)}')">Update Payment Status</button>
+          <a class="gold-button admin-whatsapp-receipt" href="${safe(getWhatsAppUrl(order.customer_phone, receiptMessage))}" target="_blank" rel="noopener noreferrer">SEND RECEIPT ON WHATSAPP</a>
+          <button type="button" onclick="printAdminReceipt('${safe(order.id)}')">Print offline receipt</button>
+        </article>
+      `;
+    }).join("")
+    : '<p>No customer orders yet.</p>';
+
+  if (newOrders.length) {
+    const alertText = `${newOrders.length} new customer order${newOrders.length === 1 ? "" : "s"} received.`;
+    document.getElementById("orderAlert").textContent = alertText;
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("New customer order", {
+        body: newOrders.map(order => `${order.order_number} · ${order.customer_name}`).join("\n")
+      });
+    }
+  } else {
+    document.getElementById("orderAlert").textContent = "";
+  }
 }
 
 function safe(value) {
@@ -109,6 +170,61 @@ function safe(value) {
     '"':"&quot;","'":"&#39;"
   })[c]);
 }
+
+function paymentMethodLabel(method) {
+  return method === "cod" ? "Cash on delivery" : "Online payment via UPI";
+}
+
+function paymentStatusLabel(order) {
+  if (order.payment_status === "pending") {
+    return order.payment_method === "cod" ? "Due on delivery" : "Pending verification";
+  }
+  return order.payment_status;
+}
+
+function formatOrderTotal(order, items) {
+  const hasUnconfirmedPrice = items.some(item => Number(item.unit_price) === 0);
+  if (hasUnconfirmedPrice && Number(order.total) === 0) return "Price to be confirmed";
+  const total = `₹${Number(order.total).toFixed(2)}`;
+  return hasUnconfirmedPrice ? `${total} (plus items priced on confirmation)` : total;
+}
+
+function getWhatsAppUrl(phone, message) {
+  let number = String(phone || "").replace(/\D/g, "");
+  if (number.length === 10) number = `91${number}`;
+  if (number.length < 10 || number.length > 15) return "#";
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+}
+
+function getReceiptMessage(order, items) {
+  const itemLines = items.map(item =>
+    Number(item.unit_price) === 0
+      ? `${item.product_name} x ${Number(item.quantity)} — Price to be confirmed`
+      : `${item.product_name} x ${Number(item.quantity)} = ₹${(Number(item.unit_price) * Number(item.quantity)).toFixed(2)}`
+  );
+  return [
+    `Thank you for your order with ${window.BUSINESS.name}!`,
+    `Order: ${order.order_number}`,
+    "Products:",
+    ...itemLines,
+    `Total: ${formatOrderTotal(order, items)}`,
+    `Payment method: ${paymentMethodLabel(order.payment_method)}`,
+    `Payment status: ${paymentStatusLabel(order)}`,
+    `Delivery address: ${order.delivery_address}`,
+    "We will confirm your delivery details within 1 day."
+  ].join("\n");
+}
+
+document.getElementById("enableOrderNotifications").addEventListener("click", async () => {
+  if (!("Notification" in window)) {
+    document.getElementById("orderAlert").textContent = "This browser does not support desktop notifications.";
+    return;
+  }
+  const permission = await Notification.requestPermission();
+  document.getElementById("orderAlert").textContent = permission === "granted"
+    ? "New order alerts are enabled while this admin dashboard is open."
+    : "Browser notifications were not enabled. New orders will still appear in the dashboard.";
+});
 
 document.getElementById("productForm").onsubmit = async e => {
   e.preventDefault();
@@ -280,9 +396,11 @@ async function printAdminReceipt(id) {
 
   if (error) return alert(error.message);
 
-  const { data: items } = await db
+  const { data: items, error: itemsError } = await db
     .from("order_items").select("*").eq("order_id",id);
 
+  if (itemsError) return alert(itemsError.message);
+  const orderItems = items || [];
   const w = window.open("", "_blank");
   if (!w) return alert("Allow pop-ups to print.");
 
@@ -299,14 +417,16 @@ async function printAdminReceipt(id) {
     <p>Phone: ${safe(order.customer_phone)}</p>
     <p>Address: ${safe(order.delivery_address)}</p>
     <table><tr><th>Product</th><th>Qty</th><th>Price</th></tr>
-    ${(items || []).map(i=>`
+    ${orderItems.map(i=>`
       <tr><td>${safe(i.product_name)}</td>
-      <td>${i.quantity}</td><td>₹${Number(i.unit_price).toFixed(2)}</td></tr>
+      <td>${i.quantity}</td><td>${Number(i.unit_price) === 0 ? "Price to be confirmed" : `₹${Number(i.unit_price).toFixed(2)}`}</td></tr>
     `).join("")}
     </table>
-    <h2>Total: ₹${Number(order.total).toFixed(2)}</h2>
-    <p>Payment method: ${safe(order.payment_method || "upi")}</p>
-    <p>Payment status: ${safe(order.payment_status)}</p>
+    <h2>Total: ${safe(formatOrderTotal(order, orderItems))}</h2>
+    <p>Payment method: ${safe(paymentMethodLabel(order.payment_method))}</p>
+    <p>Payment status: ${safe(paymentStatusLabel(order))}</p>
+    <p>Delivery: We will confirm delivery details within 1 day.</p>
+    <p>Thank you for ordering from Vijayadurga Venkateswara Oils!</p>
     <button onclick="window.print()">Print</button>
     </body></html>
   `);
@@ -320,3 +440,6 @@ async function logout() {
 
 checkAdmin();
 cancelEdit();
+setInterval(() => {
+  if (!document.getElementById("dashboard").hidden) refreshOrders();
+}, 30000);

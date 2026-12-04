@@ -308,10 +308,11 @@ async function checkout(event) {
   }
 
   const message =
-    `ORDER - ${BUSINESS.name}\n` +
+    `NEW CUSTOMER ORDER - ${BUSINESS.name}\n` +
     (orderNumber ? `Order: ${orderNumber}\n` : "") +
     `Customer: ${customer}\nPhone: ${phone}\nAddress: ${address}\n` +
     `Payment: ${paymentLabel}\n` +
+    `Payment status: ${paymentMethod === "cod" ? "Due on delivery" : "Pending verification"}\n` +
     cart.map(item =>
       `${item.name}${item.size ? ` (${item.size})` : ""} x ${item.quantity}` +
       (item.price !== null && item.price !== undefined && item.price !== ""
@@ -321,13 +322,20 @@ async function checkout(event) {
     (cart.every(item => item.price !== null && item.price !== undefined && item.price !== "")
       ? `\nTOTAL: ₹${orderTotal.toFixed(2)}`
       : "\nPlease confirm today's price and availability.") +
-    "\nPlease share delivery details.";
+    "\nPlease confirm the delivery details with the customer within 1 day.";
 
   const whatsappUrl = `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(message)}`;
   document.getElementById("orderWhatsAppLink").href = whatsappUrl;
   document.getElementById("orderConfirmationMessage").textContent = orderNumber
-    ? `Order ${orderNumber} has been saved. Send the details on WhatsApp to confirm delivery.`
-    : "Your order details are ready. Send them on WhatsApp to complete your order.";
+    ? `Order ${orderNumber} has been received${paymentMethod === "cod" ? " with cash on delivery" : " with UPI selected"}.`
+    : "Your order details are ready. Send them on WhatsApp so we can confirm your order.";
+  document.getElementById("orderConfirmationDetails").innerHTML =
+    `<p><strong>Payment:</strong> ${escapeText(paymentLabel)}</p>` +
+    `<p><strong>Payment status:</strong> ${paymentMethod === "cod" ? "Due on delivery" : "Pending verification"}</p>` +
+    (orderNumber ? `<p><strong>Order number:</strong> ${escapeText(orderNumber)}</p>` : "") +
+    (cart.every(item => item.price !== null && item.price !== undefined && item.price !== "")
+      ? `<p><strong>Order total:</strong> ₹${orderTotal.toFixed(2)}</p>`
+      : "<p>We will confirm the final price with you.</p>");
   document.getElementById("orderConfirmation").hidden = false;
   document.getElementById("cartHeading").textContent = "Order confirmation";
   form.hidden = true;

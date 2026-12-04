@@ -18,6 +18,16 @@ continues to WhatsApp. The UPI QR is shown only when UPI is selected.
 If Supabase is unavailable, the product gallery and WhatsApp ordering fallback
 remain available.
 
+After an online order is saved, the customer sees a thank-you confirmation and
+the admin dashboard refreshes for new orders every 30 seconds. Admins can opt
+into browser alerts while the dashboard is open, view the customer, items,
+payment and delivery information, send a prefilled WhatsApp receipt, or print
+an offline receipt. The WhatsApp link opens a draft; the admin must review and
+press Send. A static website cannot send WhatsApp messages automatically or
+notify a customer after they leave the site. Fully automated WhatsApp delivery
+requires a WhatsApp Business Platform provider and secured server-side
+credentials/webhook setup.
+
 To configure another Supabase project:
 
 1. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `config.js` to the new
